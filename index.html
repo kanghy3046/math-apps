@@ -43,9 +43,7 @@ const LIST = [
     { name: "정다면체는 모두 몇 개일까?", desc: "정다각형을 한 꼭짓점에 모아 접으며 정다면체 찾기", url: "https://kanghy3046.github.io/regular-polyhedra/", pic: "solid" },
     { name: "다각형의 외각", desc: "외각을 한 점에 모아 합이 360°인 까닭 알아보기", url: "https://kanghy3046.github.io/exterior-angle-sum/", pic: "angle" },
     { name: "피타고라스 조각 퍼즐", desc: "두 정사각형의 조각으로 큰 정사각형 채우기", url: "https://kanghy3046.github.io/pythagoras-puzzle/", pic: "pytha" },
-    /* 저장소를 공개한 뒤 넣을 앱
-    { name: "삼각형의 합동 조건", desc: "조건이 부족하면 서로 다른 삼각형이 나오는 것 보기", url: "https://kanghy3046.github.io/triangle-congruence/", pic: "tri" },
-    */
+    { wait: "triangle-congruence", name: "삼각형의 합동 조건", desc: "조건이 부족하면 서로 다른 삼각형이 나오는 것 보기", url: "https://kanghy3046.github.io/triangle-congruence/", pic: "tri" },
   ]},
   { title: "확률", apps: [
     { name: "확률 윷놀이", desc: "두 팀이 윷을 던지며 나온 비율과 확률 비교하기", url: "https://kanghy3046.github.io/yutnori/", pic: "yut" },
@@ -55,10 +53,15 @@ const LIST = [
     { name: "합격 부적 출석부", desc: "시험 응원 행사에서 반과 번호를 눌러 출석하기", url: "https://kanghy3046.github.io/exam-attendance/", pic: "check" },
   ]},
   { title: "그 밖의 도구", apps: [
-    { name: "품의 엑셀 만들기", desc: "물품을 표에 적어 품목내역 엑셀 파일로 받기", url: "https://kanghy3046.github.io/pumui-excel/pumui-excel.html", pic: "excel" },
     { name: "포즈 참조 인형", desc: "3D 인형의 관절을 움직여 그림 그릴 자세 잡기", url: "https://kanghy3046.github.io/pose-doll/", pic: "doll" },
   ]},
 ];
+
+/* ===== 새 앱 자동 추가 =====
+   깃허브에 공개되고 웹 주소(Pages)가 켜진 저장소 가운데 위 목록에 없는 앱은
+   "새로 올린 앱" 칸에 저절로 나옵니다. 보이지 않게 할 저장소 이름은 HIDE에 적습니다. */
+const USER = "kanghy3046";
+const HIDE = ["math-apps", "pumui-excel"];
 
 /* ===== 카드 그림 (320 x 150) ===== */
 const PIC = {
@@ -75,10 +78,12 @@ const PIC = {
 };
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
-for (const group of LIST) {
+const site = repo => `https://${USER}.github.io/${repo}/`;
+function addGroup(group) {
   const sec = el("section"), grid = el("div", "grid");
   sec.append(el("h2", "", group.title), grid);
   for (const app of group.apps) {
+    if (app.wait && !app.ready) continue;
     const a = el("a", "card"), txt = el("div", "txt");
     const [bg, art] = PIC[app.pic] || PIC.basic;
     a.href = app.url;
@@ -88,6 +93,43 @@ for (const group of LIST) {
   }
   document.getElementById("list").append(sec);
 }
+function draw(fresh) {
+  document.getElementById("list").replaceChildren();
+  if (fresh.length) addGroup({ title: "새로 올린 앱", apps: fresh });
+  LIST.forEach(addGroup);
+}
+
+/* 저장소 목록은 10분 동안 기억해 두고 다시 씁니다 */
+async function getRepos() {
+  let old = null;
+  try { old = JSON.parse(localStorage.getItem("math-apps-repos")); } catch (e) {}
+  if (old && Date.now() - old.time < 600000) return old.repos;
+  try {
+    const res = await fetch(`https://api.github.com/users/${USER}/repos?per_page=100&sort=created`);
+    if (!res.ok) throw new Error(res.status);
+    const repos = (await res.json()).filter(r => r.has_pages && !r.fork).map(r => ({ name: r.name, desc: r.description || "" }));
+    try { localStorage.setItem("math-apps-repos", JSON.stringify({ time: Date.now(), repos })); } catch (e) {}
+    return repos;
+  } catch (e) { return old ? old.repos : []; }
+}
+/* 새 앱의 이름과 설명은 그 앱 페이지에 적힌 제목과 설명을 가져옵니다 */
+async function readApp(repo) {
+  try {
+    const res = await fetch(site(repo.name));
+    if (!res.ok) return null;
+    const doc = new DOMParser().parseFromString(await res.text(), "text/html");
+    const meta = doc.querySelector('meta[name="description"]');
+    return { name: doc.title.trim() || repo.name, desc: repo.desc || (meta ? meta.content : ""), url: site(repo.name), pic: "basic" };
+  } catch (e) { return null; }
+}
+async function update() {
+  const repos = await getRepos(), apps = LIST.flatMap(g => g.apps);
+  for (const app of apps) if (app.wait) app.ready = repos.some(r => r.name === app.wait) && !!(await readApp({ name: app.wait }));
+  const isNew = r => !HIDE.includes(r.name) && !apps.some(a => a.url.startsWith(site(r.name)));
+  draw((await Promise.all(repos.filter(isNew).map(readApp))).filter(Boolean));
+}
+draw([]);
+update();
 </script>
 </body>
 </html>
