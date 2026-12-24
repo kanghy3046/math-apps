@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>수학 수업 웹앱</title>
+<meta name="description" content="수학 수업에서 쓰는 웹앱을 한곳에 모은 페이지">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d564c'/%3E%3Cpath d='M8 24V9l16 15z' fill='%23ffc233'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#15332d;--sub:#4b655f;--board:#1d564c;--bg:#dfece6;--paper:#fbfdfb;--line:#b4cec4;--yellow:#ffc233}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans KR","Malgun Gothic",sans-serif;line-height:1.6;word-break:keep-all}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+header{background:var(--board);color:#fff;padding:36px 0 32px}
+h1,h2,h3{font-family:Jua,"Malgun Gothic",sans-serif;font-weight:400;margin:0;line-height:1.3}
+h1{font-size:clamp(32px,5vw,46px)}
+header p{margin:6px 0 0;font-size:18px;color:#d5e8e0}
+main.wrap{padding-top:12px;padding-bottom:48px}
+section{margin-top:28px}
+h2{font-size:26px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:18px}
+.card{display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden;color:inherit;text-decoration:none;transition:transform .15s,border-color .15s}
+.card:hover{transform:translateY(-3px);border-color:var(--board)}
+.card:focus-visible{outline:4px solid var(--yellow);outline-offset:2px}
+.card svg{display:block;width:100%;height:auto}
+.txt{padding:14px 18px 18px}
+h3{font-size:23px}
+.txt p{margin:4px 0 0;font-size:16px;color:var(--sub)}
+@media(max-width:560px){header{padding:24px 0 22px}.card{flex-direction:row;align-items:center}.card svg{width:112px;flex:none;align-self:stretch;height:auto}.txt{padding:12px 14px}h3{font-size:20px}.txt p{font-size:15px}}
+@media(prefers-reduced-motion:reduce){.card{transition:none}.card:hover{transform:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>수학 수업 웹앱</h1><p>쓸 앱을 누르면 바로 열립니다.</p></div></header>
+<main class="wrap" id="list"></main>
+<script>
+/* ===== 앱 목록: 새 앱은 { ... }, 한 묶음을 복사해 고치면 됩니다 =====
+   name 앱 이름 / desc 한 줄 설명 / url 주소 / pic 아래 그림 이름(없으면 기본 그림) */
+const LIST = [
+  { title: "도형", apps: [
+    { name: "정다면체는 모두 몇 개일까?", desc: "정다각형을 한 꼭짓점에 모아 접으며 정다면체 찾기", url: "https://kanghy3046.github.io/regular-polyhedra/", pic: "solid" },
+    { name: "다각형의 외각", desc: "외각을 한 점에 모아 합이 360°인 까닭 알아보기", url: "https://kanghy3046.github.io/exterior-angle-sum/", pic: "angle" },
+    { name: "피타고라스 조각 퍼즐", desc: "두 정사각형의 조각으로 큰 정사각형 채우기", url: "https://kanghy3046.github.io/pythagoras-puzzle/", pic: "pytha" },
+    /* 저장소를 공개한 뒤 넣을 앱
+    { name: "삼각형의 합동 조건", desc: "조건이 부족하면 서로 다른 삼각형이 나오는 것 보기", url: "https://kanghy3046.github.io/triangle-congruence/", pic: "tri" },
+    */
+  ]},
+  { title: "확률", apps: [
+    { name: "확률 윷놀이", desc: "두 팀이 윷을 던지며 나온 비율과 확률 비교하기", url: "https://kanghy3046.github.io/yutnori/", pic: "yut" },
+  ]},
+  { title: "학급 행사", apps: [
+    { name: "음식 맞히기 퀴즈", desc: "크게 확대한 사진을 조금씩 줄이며 음식 맞히기", url: "https://kanghy3046.github.io/food-quiz/", pic: "food" },
+    { name: "합격 부적 출석부", desc: "시험 응원 행사에서 반과 번호를 눌러 출석하기", url: "https://kanghy3046.github.io/exam-attendance/", pic: "check" },
+  ]},
+  { title: "그 밖의 도구", apps: [
+    { name: "품의 엑셀 만들기", desc: "물품을 표에 적어 품목내역 엑셀 파일로 받기", url: "https://kanghy3046.github.io/pumui-excel/pumui-excel.html", pic: "excel" },
+    { name: "포즈 참조 인형", desc: "3D 인형의 관절을 움직여 그림 그릴 자세 잡기", url: "https://kanghy3046.github.io/pose-doll/", pic: "doll" },
+  ]},
+];
+
+/* ===== 카드 그림 (320 x 150) ===== */
+const PIC = {
+  solid: ["#1d564c", '<g stroke="#fff" stroke-width="2.5" stroke-linejoin="round"><path d="M160 20l58 28-58 30-58-30z" fill="#ffc233"/><path d="M102 48l58 30v58l-58-32z" fill="#dd9f22"/><path d="M218 48l-58 30v58l58-32z" fill="#b37d17"/></g>'],
+  angle: ["#2c4a40", '<path d="M160.0 34.0L176.2 22.2A20 20 0 0 1 176.2 45.8z" fill="#ffd34d"/><path d="M160.0 34.0L185.9 15.2" stroke="#f3f0e2" stroke-width="2"/><path d="M203.7 65.8L219.9 77.5A20 20 0 0 1 197.6 84.8z" fill="#f58a9b"/><path d="M203.7 65.8L229.6 84.6" stroke="#f3f0e2" stroke-width="2"/><path d="M187.0 117.2L180.9 136.2A20 20 0 0 1 167.0 117.2z" fill="#7cc4ee"/><path d="M187.0 117.2L177.1 147.6" stroke="#f3f0e2" stroke-width="2"/><path d="M133.0 117.2L113.0 117.2A20 20 0 0 1 126.8 98.2z" fill="#7fdca4"/><path d="M133.0 117.2L101.0 117.2" stroke="#f3f0e2" stroke-width="2"/><path d="M116.3 65.8L110.1 46.8A20 20 0 0 1 132.4 54.0z" fill="#ff9d5c"/><path d="M116.3 65.8L106.4 35.4" stroke="#f3f0e2" stroke-width="2"/><path d="M160.0 34.0L203.7 65.8L187.0 117.2L133.0 117.2L116.3 65.8z" fill="none" stroke="#f3f0e2" stroke-width="3.5" stroke-linejoin="round"/>'],
+  pytha: ["#dfe6fb", '<g stroke="#fff" stroke-width="2" stroke-linejoin="round" transform="translate(134 62)"><path d="M0 0v30h-30v-30z" fill="#f0644b"/><path d="M0 30h40v40h-40z" fill="#3f78e0"/><path d="M0 0l40 30 30-40-40-30z" fill="#ffb52e"/><path d="M0 0v30h40z" fill="#25345c"/></g>'],
+  yut: ["#ecd49a", '<g stroke="#5d3a1a" stroke-width="2"><rect x="78" y="20" width="30" height="110" rx="13" fill="#fdf0cf"/><rect x="123" y="20" width="30" height="110" rx="13" fill="#8a5427"/><rect x="168" y="20" width="30" height="110" rx="13" fill="#fdf0cf"/><rect x="213" y="20" width="30" height="110" rx="13" fill="#8a5427"/></g><path d="M131 42l14 14m0-14l-14 14M131 68l14 14m0-14l-14 14M131 94l14 14m0-14l-14 14M221 42l14 14m0-14l-14 14M221 68l14 14m0-14l-14 14M221 94l14 14m0-14l-14 14" stroke="#fdf0cf" stroke-width="3" stroke-linecap="round"/>'],
+  food: ["#ffdfc2", '<circle cx="152" cy="68" r="46" fill="#fff" stroke="#c2500f" stroke-width="7"/><path d="M186 102l28 28" stroke="#c2500f" stroke-width="13" stroke-linecap="round"/><path d="M122 66a30 28 0 0 1 60 0z" fill="#e8963a"/><path d="M119 70h66" stroke="#4d9a3f" stroke-width="7" stroke-linecap="round"/><path d="M122 77h60v5q0 10-10 10h-40q-10 0-10-10z" fill="#8c4a22"/>'],
+  check: ["#f8d9d3", '<g fill="#fff" stroke="#c2301c" stroke-width="3"><rect x="76" y="24" width="48" height="46" rx="7"/><rect x="136" y="24" width="48" height="46" rx="7" fill="#c2301c"/><rect x="196" y="24" width="48" height="46" rx="7"/><rect x="76" y="82" width="48" height="46" rx="7" fill="#c2301c"/><rect x="136" y="82" width="48" height="46" rx="7"/><rect x="196" y="82" width="48" height="46" rx="7" fill="#c2301c"/></g><path d="M149 48l8 8 15-17M89 106l8 8 15-17M209 106l8 8 15-17" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'],
+  tri: ["#fbe3b0", '<g stroke="#15332d" stroke-width="3" stroke-linejoin="round"><path d="M112 118h64l-22-76z" fill="#2e86ab"/><path d="M190 118h64l22-52z" fill="#e4572e" transform="translate(-34 0)"/></g>'],
+  excel: ["#cfe8d5", '<g stroke="#1f7a45" stroke-width="3"><rect x="92" y="24" width="136" height="102" rx="6" fill="#fff"/><path d="M92 30q0-6 6-6h124q6 0 6 6v20H92z" fill="#1f7a45"/><path d="M92 75h136M92 100h136M130 50v76M184 50v76" fill="none"/></g><path d="M140 63h34M140 88h26M140 113h34" stroke="#8cc3a0" stroke-width="6" stroke-linecap="round"/>'],
+  doll: ["#dcd7ef", '<g stroke="#5b4b9a" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M160 62v34M160 64l-26 10-12-22M160 64l26 8 18-16M160 96l-18 16 2 20M160 96l22 10 14 24"/></g><circle cx="160" cy="34" r="18" fill="#5b4b9a"/><g fill="#ffc233"><circle cx="134" cy="74" r="5"/><circle cx="186" cy="72" r="5"/><circle cx="142" cy="112" r="5"/><circle cx="182" cy="106" r="5"/><circle cx="160" cy="96" r="5"/><circle cx="160" cy="64" r="5"/></g>'],
+  basic: ["#c5ddd3", '<path d="M110 122V34l100 88z" fill="#1d564c"/><path d="M110 108h14v14" fill="none" stroke="#fff" stroke-width="3"/>'],
+};
+
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+for (const group of LIST) {
+  const sec = el("section"), grid = el("div", "grid");
+  sec.append(el("h2", "", group.title), grid);
+  for (const app of group.apps) {
+    const a = el("a", "card"), txt = el("div", "txt");
+    const [bg, art] = PIC[app.pic] || PIC.basic;
+    a.href = app.url;
+    a.innerHTML = `<svg viewBox="0 0 320 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="background:${bg}">${art}</svg>`;
+    txt.append(el("h3", "", app.name), el("p", "", app.desc));
+    a.append(txt); grid.append(a);
+  }
+  document.getElementById("list").append(sec);
+}
+</script>
+</body>
+</html>
